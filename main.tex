@@ -1,14 +1,869 @@
-\documentclass{article}
-\usepackage{graphicx} % Required for inserting images
+\documentclass{lecturenote}
 
-\title{[IE232] Lecture Note}
-\author{Kihyuk Hong}
-\date{October 2025}
+\usepackage{amsmath, amssymb, mathtools}
+\usepackage{bm}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{geometry}
+\usepackage{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usetikzlibrary{fit,positioning}
+\geometry{margin=1in}
+\hypersetup{colorlinks=true, linkcolor=blue, urlcolor=blue, citecolor=blue}
+
+\title{IE232: Operations Research - Stochastic Models}
+\author{Instructor: Kihyuk Hong \\ KAIST, Fall 2025}
+\date{}
+
+
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\mathrm{Var}}
+\newcommand{\Cov}{\mathrm{Cov}}
+\newcommand{\1}{\mathbf{1}}
+\newcommand{\PP}{\mathbb{P}}
+
+\usepackage{framed}
 
 \begin{document}
+\colorlet{headcolour}{DarkOrange}
+\colorlet{rulecolour}{DarkOrange}
+\renewenvironment{leftbar}{%
+  \def\FrameCommand{{\color{rulecolour}\vrule width 3pt} \hspace{10pt}}%
+  \MakeFramed {\advance\hsize-\width \FrameRestore}}%
+ {\endMakeFramed}
 
-\maketitle
+
+\begingroup
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+\coordinate [below=12cm] (midpoint) at (current page.north);
+\node at (current page.north west)
+{\begin{tikzpicture}[remember picture,overlay]
+\node[anchor=north west,inner sep=0pt] at (0,0) {\includegraphics[width=\paperwidth]{background}}; % Background image
+\draw[anchor=north] (midpoint) node [fill=white,fill opacity=0.6,text opacity=1,inner sep=1cm]{\Huge\centering\bfseries\sffamily\parbox[c][][t]{\paperwidth}{\centering Operations Research: Stochastic Models\\[15pt] % Book title
+{\Large KAIST ISE 232}\\[20pt] % Subtitle
+{\huge Kihyuk Hong}}}; % Author name
+\end{tikzpicture}};
+\end{tikzpicture}
+\vfill
+\endgroup
+
+\chapter{Queueing Theory}
+
+\section{Exponential Distribution}
+
+\section{Poisson Processes}
+
+\section{}
+
+\chapter{Markov Chains}
+
+In the first half of the course, we focused on event-driven modeling of stochastic systems. We examined how different types of events arrive and how the interplay among these events affects the state of the system. For analytical convenience, we modeled arrivals as Poisson processes and various timers as exponential random variables, allowing us to exploit the memoryless property of the exponential distribution. Since the order in which events occur often matters in real-world systems, we developed tools to analyze their temporal relationships.
+
+In the second half of the course, our attention shifts toward the \emph{state} of the system rather than the events that generate those states.
+We will study how states evolve over time and introduce tools for analyzing these state dynamics.
+
+In this chapter, we formally define a mathematical object that describes the evolution of states of a system, and explore a simplifying assumption of the mathematical object for making the analysis simpler.
+Then, we will learn analytic tools for analyzing the mathematical object.
 
 \section{Introduction}
+
+We treat the state of a stochastic system as a random variable.
+To reason about how the state changes over time, we define a mathematical object called a \emph{stochastic process}.
+
+\begin{definition}[Stochastic Process]
+A \emph{stochastic process (SP)} is an infinite collection of random variables indexed by an index set.  A \emph{discrete-time SP} is indexed by discrete time points: $\{X_n, n = 0, 1, 2, \dots \}$.
+A \emph{continuous-time SP} is indexed by continuous time points: $\{X(t), t \geq 0\}$.
+$X_n$ (or X(t)) is called the \emph{state} of the stochastic process at time $n$ (or $t$).
+The set of all possible values of the random variable $X_n$ (or $X(t)$) is called the \emph{state space}.
+\end{definition}
+
+The index of stochastic processes, denoted $n$ or $t$, often represents time, though not always. Here are some examples of stochatic processes.
+
+\begin{example}
+Examples of stochastic processes include:
+\begin{itemize}
+    \item $X_n =$ maximum temperature during day $n$.
+    \item $X(t) =$ the number of customers in a queue at time $t$.
+    \item $X_n =$ the number of students attending class on day $n$.
+    \item $X_n =$ the value of a stock at the end of each day.
+    \item $X(t) =$ the classroom temperature at time $t$.
+    \item $X(t) =$ the maximum temperature at position $t$ along a line in an experiment.
+\end{itemize}
+\end{example}
+
+In this chapter, we focus on discrete-time stochastic processes $\{ X_n, n = 0, 1, 2, \dots \}$.
+In general, the law (distribution) of a discrete-time stochastic process is determined by the \emph{joint distribution} of all the random variables $X_0, X_1, X_2, \dots$.
+Using the chain rule of conditional probabilities, we can see that the joint distribution of $X_0, X_1, \dots, X_n$ for any $n$ can be expressed as
+$$
+\begin{aligned}
+&\PP(X_0 = x_0, X_1 = x_1, \dots, X_n = x_n) \\
+&\hspace{10mm}=
+\PP(X_0 = x_0)\,\PP(X_1 = x_1 \mid X_0 = x_0)\,\cdots\,\PP(X_n = x_n \mid X_0 = x_0, \dots, X_{n-1} = x_{n-1}).
+\end{aligned}
+$$
+Consider modeling a stochastic process. As a modeler, to fully specify the distribution of the discrete-time stochastic proccess up to time $n$, you will have to specify increasingly complicated conditional probabilities $\PP(X_n = x_n \mid X_0 = x_0, \dots, X_{n - 1} = x_{n - 1})$ as $n$ grows.
+The example below illustrates how many parameters we need to specify to fully describe the distribution of a stochastic process.
+
+\begin{example}
+Consider a discrete-time stochastic process $\{X_n, n = 0, 1, \dots\}$ where each $X_n$ is a Bernoulli random variable. We can count the number of parameters we need to specify for fully describing the joint distribution of the stochastic process up to time $n$ as follows:
+\begin{itemize}
+\item To model $X_0$, we need one parameter: $\PP(X_0 = 1)$.
+\item To model $(X_0,X_1)$, we need two additional parameters: $\PP(X_1=1\mid X_0=0)$ and $\PP(X_1=1\mid X_0=1)$.
+\item To model $(X_0, X_1,X_2)$, we would need four more parameters for $\PP(X_2=1\mid X_0=i_0, X_1=i_0)$, where $(i_0, i_1)\in\{0,1\}^2$.
+\end{itemize}
+In general, to model a binary-valued discrete-time stochastic process $(X_0, X_1, \dots, X_m)$, we need $2^m$ additional parameters.
+Hence, we need a total of $1 + 2^1 + \cdots + 2^n = 2^{n + 1} - 1$ parameters to fully describe the joint distribution of $X_0, X_1, \dots, X_n$.
+As the horizon $n$ grows, the number of conditional probabilities grows exponentially, making the model quickly unmanageable. We therefore need simplifying assumptions to make modeling feasible.
+\end{example}
+
+\subsection{Simplifying Assumptions}
+We explore simplifying assumptions for discrete-time stochastic processes.
+For illustration, we continue with the discrete-time stochastic process where each variable is a Bernoulli random variable.
+
+\paragraph{i.i.d. assumption}
+Suppose all $X_n$ are i.i.d. Bernoulli. Then a single parameter for $\PP(X_0=1)$ completely specifies the distribution. This is simple but too restrictive and uninteresting. It ignores temporal dependence, and thus cannot capture meaningful dynamics.
+
+\paragraph{Independence assumption}
+Suppose all $X_n$ are independent but not necessarily identically distributed. Then we need one parameter per step. This is slightly more flexible, but we still require infinitely many parameters to describe the process, which is not practical.
+Also, independence does not allow us to model interesting temporal relation among the states.
+
+\paragraph{Markov assumption} Here, the distribution of the next state depends only on the \emph{current state}, not the full past, so that $\PP(X_{n + 1} = x_{n + 1} | X_n = x_n, \dots, X_0 = x_0) = \PP(X_{n + 1} = x_{n + 1} | X_n = x_n)$. This greatly reduces complexity: we only need to specify transition probabilities between states, instead of an exploding number of conditional distributions. At the same time, it retains interesting dependence across time to model interesting real-world systems.
+For the Bernoulli example, we need to specify the initial state distribution $P(X_0 = 1)$ and conditional distribution $P(X_{n + 1} = 1 | X_n = 0)$ and $P(X_{n + 1} = 1 | X_n = 1)$ to fully describe the distribution of the stochastic process. So we need only 3 parameters!
+
+\subsection{Markov Chains and Markov Property}
+
+We have seen in the previous section that the Markov assumption for a discrete-time stochastic process is a simple modeling assumption that captures interesting behaviors of a system.
+We call a such a stochastic process a \textit{Markov chain} as formally defined below.
+
+\begin{definition}[Markov Chain]
+A discrete-time stochastic process $\{X_n, n = 0,1,2,\dots\}$ is called a \emph{Markov Chain} if it satisfies the \textbf{Markov property}:
+\[
+\mathbb{P}\{X_{n+1} = j \mid X_n = i, X_{n-1} = i_{n-1}, \dots, X_0 = i_0\}
+= \mathbb{P}\{X_{n+1} = j \mid X_n = i\},
+\]
+for all states $j,i,i_{n-1},\dots,i_0$ and for all $n \geq 0$.
+\end{definition}
+
+We can interpret the Markov Property as follows: knowledge of the current state is sufficient to describe future states of the process.  
+This can be also phrased as: the future is independent of the past, given the present.
+With Markov property, we only need to keep track of the current state, instead of tracking the entire trajectory.
+
+\begin{example}
+Here are example stochastic systems that can modeled using Markov chains.
+\begin{itemize}
+    \item \textbf{Physical world}: The physical world itself can be viewed as a Markov chain: the future state of the universe is determined entirely by its present state, according to the laws of physics, without requiring knowledge of the full past history. In this sense, the Markov property is a natural simplifying assumption: it mirrors how physical systems evolve step by step, where ``now'' contains all the information needed to predict ``next''.
+    \item \textbf{Customer model:} A customer’s next purchase (e.g., Coke or Pepsi) depends on what they just bought, not their entire history.
+    \item \textbf{Queue with exponential service:} If arrivals follow a Poisson process and service times are exponential, then the number of customers in the system forms a Markov chain: the future evolution depends only on the current number in the system, not on the past arrival/service history.
+\end{itemize}
+\end{example}
+
+The Markov property is a modeling assumption that makes stochastic processes mathematically tractable.  
+It plays a similar role to the exponential assumption in Poisson processes. The exponential distribution is \emph{memoryless}: the remaining waiting time is independent of how much time has already elapsed. This simplification enabled us to analyze event-driven systems effectively.
+Analogously, the Markov property is the \emph{state-based} version of memorylessness: the future depends only on the current state, not on the full history. 
+Although real systems often have longer memory or history dependence, the Markov assumption frequently provides a good approximation and a useful starting point for analysis.
+
+In short: the Markov property is a powerful simplification that captures essential dynamics while keeping the analysis manageable.
+
+\subsection{Transition Probabilities and Transition Matrix}
+
+For a discrete-time stochastic process with \emph{discrete state space} $\mathcal{S}$, we define the one-step transition probability as follows.
+
+\begin{definition}[One-step Transition Probability]
+For a Markov Chain $\{X_n\}$ with state space $\mathcal{S}$, the \emph{one-step transition probability} is defined as
+\[
+P_{ij} = \PP\{X_{n+1} = j \mid X_n = i\}, \quad i,j \in \mathcal{S}.
+\]
+\end{definition}
+
+\noindent
+That is, $P_{ij}$ gives the probability that the process moves from state $i$ at time $n$ to state $j$ at time $n+1$ in a single step.
+Note that the value of $P_{ij}$ does not depend on the time $n$.
+Also, since $X_{n+1}$ must take some value in the state space, the transition probabilities must satisfy
+\[
+\sum_{j \in \mathcal{S}} P_{ij} = 1 \quad \text{for all } i \in \mathcal{S}.
+\]
+Each row of the transition matrix corresponds to a probability distribution over the next state, conditioned on the current state.
+It is often convenient to collect all the transition probabilities into a matrix.
+For a finite state space $\mathcal{S} = \{ 1, 2, \dots, n \}$, we define the transition probability matrix as follows.
+
+\begin{definition}[Transition Probability Matrix]
+For a discrete-time Markov chain with finite state space $\mathcal{S}$ of size $d$, the \emph{transition probability matrix} (or simply \emph{transition matrix}) is the matrix
+\[
+P = \begin{bmatrix}
+P_{11} & P_{12} & \cdots & P_{1d} \\
+P_{21} & P_{22} & \cdots & P_{2d} \\
+\vdots & \vdots & \ddots & \vdots \\
+P_{d1} & P_{d2} & \cdots & P_{dd} \\
+\end{bmatrix}
+\]
+where the row number and column number are the index to an ordering of the states in $\mathcal{S}$, so that $P_{ij}$ is the transition probability from the $i$th state to the $j$th state.
+\end{definition}
+
+The transition matrix $P$ provides a complete description of the Markov chain’s one-step dynamics.
+Once $P$ and the initial distribution $\PP(X_0=\cdot)$ are specified, the behavior of the entire Markov chain is determined.
+
+\subsection{Examples of Markov Chains}
+
+In this section, we explore concrete examples of Markov chains in the context of real-world examples.
+
+\begin{example}[Forecasting the Weather]
+We are interested in modeling whether it rains or not. We use a simple Markov assumption as follows: if it rains today, then it will rain tomorrow with probability $\alpha$. If it does not rain today, then it will rain tomorrow with probability $\beta$.
+The Markov chain corresponding to this description can be formally defined as follows. First we define the state $\mathcal{S} = \{ \text{Rain}, \text{No Rain} \}$.
+Let the stochastic process $\{X_n \}$ be the process that records whether it rains on a given day or not.
+Then, it is a Markov chain with transition matrix:
+$$
+P = \begin{bmatrix}
+    \alpha & 1 - \alpha \\
+    \beta & 1 - \beta \\
+\end{bmatrix}
+$$
+\end{example}
+
+Another way to describe a transition matrix is through a state diagram. For example, the state diagram corresponding to the transition matrix in the previous example is
+
+\begin{center}
+\begin{tikzpicture}[->, >=Stealth, node distance=4cm, thick]
+
+% States
+\node[circle, draw, minimum size=1.2cm, text width=1.2cm, align=center] (Rain) {Rain};
+\node[circle, draw, minimum size=1.2cm, text width=1.2cm, align=center, right=of Rain] (NoRain) {No Rain};
+
+% Self-loops
+\draw[->] (Rain) edge[loop left] node[left] {$\alpha$} (Rain);
+\draw[->] (NoRain) edge[loop right] node[right] {$1-\beta$} (NoRain);
+
+% Transitions between states
+\draw[->, bend left=20] (Rain) to node[above] {$1-\alpha$} (NoRain);
+\draw[->, bend left=20] (NoRain) to node[below] {$\beta$} (Rain);
+
+\end{tikzpicture}
+\end{center}
+A good sanity check is to verify that the probabilities of all outgoing arrows from each node add up to 1.
+
+Often times, there is a way to convert a stochastic process that is not a Markov chain into a Markov chain by augmenting the state space.
+Here is such an example.
+
+\begin{example}[Forecasting the Weather 2]
+We are interested in modeling whether it rains or not.
+Suppose that whether or not it rains today depends on previous weather conditions through the last two days.
+We use a slightly more realistic assumption that allows modeling the weather based on the weather conditions in the past two days. Specifically, suppose that if it has rained for the past two days, then it will rain tomorrow with probability $\alpha$.
+If it rained today but not yesterday, then it will rain tomorrow with probability $\beta$.
+If it rained yesterday but not today, then it will rain tomorrow with probability $\gamma$.
+If it has not rained in the past two days, then it will rain tomorrow with probability $\delta$.
+
+As in the previous example, let the stochastic process $\{X_n\}$ be the process that records whether it rains on a given day or not.
+Then it is not a Markov chain since the distribution of $X_{n + 1}$ depends on both $X_n$ and $X_{n - 1}$.
+However, we can transform this model into a Markov chain by augmenting the state space as follows.
+Let $Y_n = (X_n, X_{n - 1})$ for $n = 1, 2, \dots$ and consider the stochastic process $\{ Y_n, n = 1, 2, \dots \}$.
+Then, the state space is
+$$
+\mathcal{S} = \{ (\text{Rain}, \text{Rain}), (\text{No Rain}, \text{Rain}), (\text{Rain}, \text{No Rain}), (\text{No Rain}, \text{No Rain}) \}
+$$
+where the state is a pair of weathers where the first entry is the weather yesterday and the second entry is the weather today.
+
+The stochastic process $\{ Y_n, n = 1, 2, \dots \}$ follows a four-state Markov chain with a transition probability matrix
+\[
+P =
+\begin{bmatrix}
+\alpha & 0 & 1 - \alpha & 0 \\
+\beta & 0 & 1 - \beta & 0 \\
+0 & \gamma & 0 & 1 - \gamma \\
+0 & \delta & 0 & 1 - \delta
+\end{bmatrix}.
+\]
+\end{example}
+\begin{center}
+\begin{tikzpicture}[
+    ->, >=Stealth, node distance=3.5cm, thick,
+    state/.style={circle, draw, minimum size=1.8cm, text width=1.6cm, align=center}
+]
+
+% States
+\node[state] (RR) {Rain,\\ Rain};
+\node[state, right of=RR] (RN) {Rain,\\ No Rain};
+\node[state, below of=RR] (NR) {No Rain,\\ Rain};
+\node[state, below of=RN] (NN) {No Rain,\\ No Rain};
+
+% Transitions
+\draw (RR) edge[loop left] node[left] {$\alpha$} (RR);
+\draw (RR) edge[bend left=15] node[above] {$1-\alpha$} (RN);
+
+\draw (NR) edge[bend left=15] node[left] {$\beta$} (RR);
+\draw (NR) edge[bend left=15] node[left] {$1-\beta$} (RN);
+
+\draw (RN) edge[bend left=15] node[right] {$\gamma$} (NR);
+\draw (RN) edge[bend left=15] node[right] {$1-\gamma$} (NN);
+
+\draw (NN) edge[bend left=15] node[below] {$\delta$} (NR);
+\draw (NN) edge[loop right] node[right] {$1-\delta$} (NN);
+
+\end{tikzpicture}
+\end{center}
+
+
+\section{Chapman-Kolmogorov Equations}
+
+We explore a key analytic tool called Chapman-Kolmogorov equations that allow computing the state distribution after multiple transitions.
+In this section we consider a Markov chain $\{ X_n, n = 0, 1, \dots \}$ with state space $\mathcal{S} = \{ 1, 2, \dots, d \}$ and transition matrix $P$.
+
+\subsection{Two-step Transition}
+
+As a warm up, we consider a two-step transition.
+Suppose $X_0 = i$. Then, using the law of total probability, we can get the distribution of the state after two transitions, that is the distribution of $X_2$ as follows.
+$$
+\begin{aligned}
+\PP(X_2 = j \mid X_0 = i)
+&= \sum_{k=1}^d \PP(X_2 = j, X_1 = k \mid X_0 = i) \\
+&= \sum_{k=1}^d \PP(X_2 = j \mid X_1 = k, X_0 = i) \PP(X_1 = k \mid X_0 = i).
+\end{aligned}
+$$
+By the Markov property,
+\[
+\PP(X_2 = j \mid X_1 = k, X_0 = i) = \PP(X_2 = j \mid X_1 = k) = P_{kj}.
+\]
+Also, $\PP(X_1 = k \mid X_0 = i) = P_{ik}$. Hence,
+\[
+\PP(X_2 = j \mid X_0 = i) = \sum_{k=1}^d P_{ik} P_{kj}.
+\]
+This is exactly the $(i,j)$-th entry of $P^2$. Therefore,
+\[
+\PP(X_2 = j \mid X_0 = i) = (P^2)_{ij}.
+\]
+
+\subsection{Generalization}
+
+We now generalize the one-step transition probabilities to transitions over multiple steps.
+
+\begin{definition}[$n$-Step Transition Probability]
+For a Markov chain $\{X_n, n = 0, 1, \dots \}$ with transition matrix $P$, the \emph{$n$-step transition probability} is defined as
+\[
+P^{(n)}_{ij} = \PP(X_n = j \mid X_0 = i), \quad i,j \in S, \; n = 1, 2, \dots.
+\]
+We denote by $P^{(n)}$ the $n$-step transition matrix.
+\end{definition}
+
+The following theorem shows how to compute $n$-step transition probability using the one-step transition probability matrix.
+
+\begin{theorem}[$n$-step transition]
+For any $n = 1, 2, \dots$, the conditional probability of $X_n$ given $X_0 = i$ is
+\[
+\PP(X_n = j \mid X_0 = i) = (P^n)_{ij}.
+\]
+where $P^n = P \times P \times \cdots \times P$ is $P$ multiplied $n$ times.
+Consequently,
+$$
+P^{(n)} = P^n.
+$$
+\end{theorem}
+\begin{proof}
+We prove the claim by induction on $n$.
+By definition of the one-step transition probabilities,
+\[
+\PP(X_1 = j \mid X_0 = i) = P_{ij} = (P^1)_{ij},
+\]
+so the statement holds for $n=1$.
+Assume that for some $n \ge 1$,
+\[
+\PP(X_n = k \mid X_0 = i) = (P^n)_{ik}\quad \text{for all } i,k \in S.
+\]
+We show the statement for $n+1$.
+Using the law of total probability and conditioning on $X_n$,
+$$
+\begin{aligned}
+\PP(X_{n+1} = j \mid X_0 = i)
+&= \sum_{k \in S} \PP(X_{n+1} = j, X_n = k \mid X_0 = i) \\
+&= \sum_{k \in S} \PP(X_{n+1} = j \mid X_n = k, X_0 = i)\,\PP(X_n = k \mid X_0 = i).
+\end{aligned}
+$$
+By the Markov property,
+\[
+\PP(X_{n+1} = j \mid X_n = k, X_0 = i) = \PP(X_{n+1} = j \mid X_n = k) = P_{kj}.
+\]
+Applying the induction hypothesis $\PP(X_n = k \mid X_0 = i) = (P^n)_{ik}$,
+\[
+\PP(X_{n+1} = j \mid X_0 = i)
+= \sum_{k \in S} P_{kj}\,(P^n)_{ik}
+= \big(P^n P\big)_{ij}
+= \big(P^{n+1}\big)_{ij}.
+\]
+Thus the statement holds for $n+1$, completing the induction.
+\end{proof}
+
+By the Markov property, the chain is time-homogeneous. Therefore,
+\[
+P^{(n)}_{ij} = \PP(X_{n+k} = j \mid X_k = i), \quad \text{for all}~k = 0, 1, \dots.
+\]
+That is, the $n$-step transition probabilities do not depend on the absolute time $k$, but only on the length $n$ of the interval.
+
+A straightforward corollary to the theorem is the Chapman-Kolmogorov equation.
+\begin{corollary}[Chapman-Kolmogorov Equation]
+The $n + m$-step transition matrix of a Markov chain can be factored as
+$$
+P^{(n+m)} = P^{(n)}P^{(m)}.
+$$
+\end{corollary}
+
+\subsection{Examples}
+Here are some examples that can use $n$-step transition matrix to find interesting quantities of a stochastic model.
+
+\begin{example}
+Consider a Markov chain $\{X_n, n = 0, 1, 2, \dots \}$ with transition matrix $P$. Express the following quantities in terms of $P$.
+\begin{enumerate}[label=(\alph*)]
+\item $\PP(X_4 = i \mid X_0 = s)$.
+\item $\PP(X_5 = i, X_4 = j \mid X_0 = s)$.
+\item $\PP(X_7 = i, X_4 = j \mid X_0 = s)$.
+\item $\PP(X_5 = i, X_2 = j, X_1 = k \mid X_0 = s)$.
+\end{enumerate}
+\end{example}
+\begin{proof}[Solution]
+Recall that
+\[
+\PP(X_n = y \mid X_0 = x) = (P^n)_{xy}, \qquad
+\PP(X_{n+1}=x_{n + 1} \mid X_n=x_n, X_{n-1} - x_{n - 1},\dots,X_0 = x_0)=P_{x_n, x_{n + 1}}.
+\]
+We use these properties to compute the quantities as follows.
+
+\begin{enumerate}[label=(\alph*)]
+\item 
+\[
+\PP(X_4=i \mid X_0=s) = (P^4)_{s i}.
+\]
+
+\item 
+\[
+\PP(X_5=i, X_4=j \mid X_0=s)
+= \PP(X_5=i \mid X_4=j)\,\PP(X_4=j \mid X_0=s)
+= P_{j i}\,(P^4)_{s j}.
+\]
+
+\item 
+\[
+\PP(X_7=i, X_4=j \mid X_0=s)
+= \PP(X_7=i \mid X_4=j)\,\PP(X_4=j \mid X_0=s)
+= (P^3)_{j i}\,(P^4)_{s j}.
+\]
+
+\item 
+\[
+\begin{aligned}
+\PP(X_5=i, X_2=j, X_1=k \mid X_0=s)
+&= \PP(X_5=i \mid X_2=j)\,
+   \PP(X_2=j \mid X_1=k)\,
+   \PP(X_1=k \mid X_0=s) \\
+&= (P^3)_{j i}\, P_{k j}\, P_{s k}.
+\end{aligned}
+\]
+\end{enumerate}
+\end{proof}
+
+
+\begin{example}[Gambler’s Ruin with Time Horizon]
+A gambler either wins \$1 with probability $p$ or loses \$1 with probability $1 - p$. The gambler starts with \$3 and plays until the gambler loses all money or reaches a fortune of \$10.    
+What is the probability that the gambler has no money on or before the 100th game?
+\end{example}
+\begin{proof}[Solution]
+Define the state space $\mathcal{S} = \{ 0,1,2,\dots,10 \}$, where state $k$ represents the gambler's wealth.
+Design the transition probability according to the problem where states $0$ and $10$ are \emph{absorbing states}. That is, for $1 \leq k \leq 9$,
+\[
+\PP(X_{t+1} = k+1 \mid X_t = k) = p, 
+\qquad
+\PP(X_{t+1} = k-1 \mid X_t = k) = 1-p.
+\]
+and
+$$
+\PP(X_1 = 0 \mid X_0 = 0) = 1, \qquad
+\PP(X_1 = 10 \mid X_0 = 10) = 1.
+$$
+\begin{center}
+\begin{tikzpicture}[
+    ->, >=Stealth, thick,
+    state/.style={circle, draw, minimum size=8mm, inner sep=0pt}
+]
+
+% Nodes in a row
+\node[state, fill=gray!20] (0) {0};
+\node[state, right=of 0] (1) {1};
+\node[state, right=of 1] (2) {2};
+\node[state, right=of 2] (3) {3};
+\node[right=of 3] (dots) {$\cdots$};
+\node[state, right=of dots] (9) {9};
+\node[state, right=of 9, fill=gray!20] (10) {10};
+
+% Edges for interior states
+\foreach \i/\j in {1/0,2/1,3/2}
+  \draw (\i) edge[bend left=20] node[below] {$1-p$} (\j);
+\foreach \i/\j in {1/2,2/3}
+  \draw (\i) edge[bend left=20] node[above] {$p$} (\j);
+
+% Show the general pattern with dots
+\draw (dots) edge[bend left=20] node[below] {$1-p$} (3);
+\draw (3) edge[bend left=20] node[above] {$p$} (dots);
+
+% Edges near absorbing states
+\draw (9) edge[bend left=20] node[below] {$1-p$} (dots);
+\draw (dots) edge[bend left=20] node[above] {$p$} (9);
+
+\draw (9) edge[bend left=20] node[above] {$p$} (10);
+
+% Absorbing loops
+\draw (0) edge[loop above] node {$1$} (0);
+\draw (10) edge[loop above] node {$1$} (10);
+
+\end{tikzpicture}
+\end{center}
+
+
+Let $X_0 = 3$ denote the initial wealth. We are interested in
+\[
+\PP(X_{100} = 0 \mid X_0 = 3).
+\]
+We can find this probability by
+\[
+\PP(X_{100} = 0 \mid X_0 = 3) = \big(P^{100}\big)_{3,0}
+\]
+where $P$ is the transition matrix corresponding to the transition probabilities we defined previously. 
+Here, we use an abusive notation of $(P^{100})_{3, 0}$ to denote the entry of $P^{100}$ that corresponds to the row indexed by the state \$3 and the column indexed by the state \$0.
+\end{proof}
+
+\begin{example}[Patterns in Coin Flips]
+In a sequence of independent flips of a fair coin, let $N$ denote the number of flips until there is a run of three consecutive heads. Find $\PP(N \leq 8)$ and $\PP(N = 8)$.    
+\end{example}
+\begin{proof}[Solution]
+To determine $P(N \leq 8)$, define a Markov chain with states 
+$0, 1, 2, 3$ where for $i < 3$ state $i$ means that we currently are on a run 
+of $i$ consecutive heads, and where state $3$ means that a run of three 
+consecutive heads has already occurred.
+The transition probability matrix is
+
+\[
+P =
+\begin{pmatrix}
+\frac{1}{2} & \frac{1}{2} & 0 & 0 \\
+\frac{1}{2} & 0 & \frac{1}{2} & 0 \\
+\frac{1}{2} & 0 & 0 & \frac{1}{2} \\
+0 & 0 & 0 & 1
+\end{pmatrix}.
+\]
+Hence, $P_{1,0} = P_{1,2} = 1/2$. Because there 
+would be a run of three consecutive heads within the first eight flips if and  only if $X_8 = 3$, the desired probability is $(P^{8})_{0,3}$.
+
+To find $\PP(N = 8)$, one way is to notice that $\PP(N = 8) = \PP(N \leq 8) - \PP(N \leq 7) = (P^8)_{0, 3} - (P^7)_{0, 3}$.
+Another way is noting that $N = 8$ if the pattern hasn't yet occurred in the first 7 transitions, the state after 7 transitions is 2, and the next flip lands heads. This reasoning shows that $\PP(N = 8) = \frac{1}{2} (P^7)_{0, 2}$.
+\end{proof}
+
+\begin{example}[Transforming Markov Chain]
+Consider a Markov chain $\{X_n, n = 0, 1, \dots \}$ with state space $\{A, B, C\}$ and let $P$ be the transition matrix.
+Compute the probability that the chain never visits state $C$ for the first 4 steps $X_1, X_2, X_3, X_4$ given that the chain starts from $X_0 = A$.
+\end{example}
+\begin{proof}[Solution]
+Define a new Markov chain $\{Y_n\}$ on the same state space $\{A,B,C\}$ with transition matrix $\widetilde P$ obtained from $P$ by making $C$ absorbing:
+\[
+\widetilde P_{xy} \;=\; 
+\begin{cases}
+P_{xy}, & x\in\{A,B\},~ y\in\{A,B,C\},\\[2pt]
+1, & x=C,~y=C,\\[2pt]
+0, & x=C,~y\in\{A,B\}.
+\end{cases}
+\]
+
+\emph{Key observation.} Any path that avoids $C$ up to time $4$ has the same probability under $X$ and $Y$, because $\widetilde P$ agrees with $P$ on transitions out of $A$ and $B$. Moreover, in $Y$ being in $C$ by time $4$ is equivalent to having hit $C$ at or before time $4$ (since $C$ is absorbing).
+
+Therefore
+\[
+\PP\!\big(X_1,\dots,X_4\neq C \,\big|\, X_0=A\big)
+\;=\; \PP\!\big(Y_1,\dots,Y_4\neq C \,\big|\, Y_0=A\big)
+\;=\; \PP\!\big(Y_4\in\{A,B\}\,\big|\,Y_0=A\big).
+\]
+There are two equivalent compact ways to compute this:
+
+\medskip
+\noindent\textbf{(i) Stay-in-$\{A,B\}$ form.}
+\[
+\PP\!\big(Y_4\in\{A,B\}\,\big|\,Y_0=A\big)
+\;=\; (\widetilde P^{\,4})_{A,A}+(\widetilde P^{\,4})_{A,B}.
+\]
+
+\medskip
+\noindent\textbf{(ii) One-minus-absorption form.}
+\[
+\PP\!\big(Y_4\in\{A,B\}\,\big|\,Y_0=A\big)
+\;=\; 1-(\widetilde P^{\,4})_{A,C}.
+\]
+\end{proof}
+
+
+\section{Classification of States}
+
+Given a Markov chain, a useful information is how often a state is visited when rolling out the chain.  
+With the goal of analyzing this, we first ask a simpler question: is a state visited infinitely often?
+
+To explore this question, we begin with the notion of \emph{accessibility}, which formalizes whether one state can be reached from another.
+
+\begin{definition}[Accessibility]
+State $j$ is accessible from state $i$ if $P_{ij}^n > 0$ for some $n = 0, 1, \dots$.  
+That is, starting from $i$, there is a positive probability of eventually reaching $j$ in a finite number of steps.  
+We denote this by $i \rightarrow j$.
+\end{definition}
+
+Accessibility can be checked using the following simple but important properties:
+
+\begin{enumerate}
+\item If $P_{ij} > 0$, then clearly $i \rightarrow j$.
+\item Accessibility is \emph{transitive}: if $i \rightarrow j$ and $j \rightarrow k$, then $i \rightarrow k$.  
+\end{enumerate}
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[>=stealth, node distance=2cm, thick]
+  % Style
+  \tikzstyle{state}=[circle, draw, minimum size=1cm, font=\small, align=center]
+
+  % Nodes
+  \node[state] (1) {1};
+  \node[state, right of=1] (2) {2};
+  \node[state, right of=2] (3) {3};
+  \node[state, below=0.4cm of 2] (4) {4};
+  \node[state, right=2cm of 3] (5) {5};
+  \node[state, right of=5] (6) {6};
+
+  % Edges for first communicating class
+  \draw[->] (1) -- node[above] {1} (2);
+  \draw[->] (2) -- node[above] {1} (3);
+  \draw[->] (3) -- node[below] {1} (4);
+  \draw[->] (4) -- node[below] {1} (1);
+
+  % Edges connecting to second communicating class
+  \draw[->] (5) -- node[above] {0.5} (3);
+  \draw[->, bend left=25] (6) to node[below] {1} (5);
+  \draw[->, bend left=25] (5) to node[above] {0.5} (6);
+
+  % Optional: Group boxes for communicating classes
+  \node[draw, dashed, rounded corners, fit=(1)(2)(3)(4), inner sep=12pt, label={[font=\small]below:Class 1}] {};
+  \node[draw, dashed, rounded corners, fit=(5)(6), inner sep=12pt, label={[font=\small]below:Class 2}] {};
+\end{tikzpicture}
+\caption{An example Markov chain.}
+\label{fig:communicating-classes}
+\end{figure}
+Note that the converse of the first property does not necessarily hold.  
+For instance, in the example Markov chain above (Figure~\ref{fig:communicating-classes}), state 3 can indeed be reached from state 1, so $1 \rightarrow 3$ is true.  
+However, this does not mean that the chain can move directly from 1 to 3 in a single step. In fact, $P_{13} = 0$.  
+Instead, the chain requires two steps: it first moves from state 1 to state 2 with positive probability, and then from state 2 to state 3.  
+In fact, $P_{13}^2 = 1$, showing that accessibility can hold even when the one-step transition probability is zero.
+
+The transitivity of accessibility can also be established more formally.  
+Suppose $i \rightarrow j$ and $j \rightarrow k$.
+Then, there exists an $m > 0$ such that $P_{ij}^m > 0$, and an $\ell > 0$ such that $P_{jk}^\ell > 0$.  
+Then by the Chapman–Kolmogorov equation,
+\[
+P_{ik}^{m+\ell} = \sum_{r \in \mathcal{S}} P_{ir}^m P_{rk}^\ell \;\geq\; P_{ij}^m \, P_{jk}^\ell \;>\; 0,
+\]
+which proves that $i \rightarrow k$.
+
+Combining these properties, we see that a state is reachable from another state if and only if there exists a path in the state diagram along which all edges have positive transition probabilities, starting from the departure state and ending at the destination state.
+
+
+We define another concept of communicating as follows.
+
+\begin{definition}[Communicating]
+States $i$ and $j$ \emph{communicate} if $i \rightarrow j$ and $j \rightarrow i$.  
+In this case, we write $i \leftrightarrow j$.
+\end{definition}
+
+From the transitivity of accessibility, it follows that communication is an \emph{equivalence relation}:
+\begin{enumerate}
+\item \textbf{Reflexive}: $i \leftrightarrow i$ for all $i \in \mathcal{S}$.
+\item \textbf{Symmetric}: if $i \leftrightarrow j$ then $j \leftrightarrow i$ for all $i, j \in \mathcal{S}$.
+\item \textbf{Transitive}: if $i \leftrightarrow j$ and $j \leftrightarrow k$, then $i \leftrightarrow k$ for all $i, j, k \in \mathcal{S}$.
+\end{enumerate}
+
+Equivalence relations partition a set into disjoint classes: elements within the same class are related, while elements in different classes are not.
+Hence, in a Markov chain the state space can be partitioned into \emph{communicating classes}, where all states in the same class communicate with each other, and states in different classes do not.
+
+In the example Markov chain above (Figure~\ref{fig:communicating-classes}), the states 1, 2, 3, 4 communicate and the states 5, 6 communicate. We can see that the communicating classes are $\{1, 2, 3, 4\}$ and $\{5, 6\}$.
+
+Thus far we have seen how the state space can be divided into communicating classes.  
+A natural next question is whether the entire state space itself forms a single communicating class, which leads us to the notion of \emph{irreducibility}.  
+
+\begin{definition}[Irreducible Markov Chains]
+A Markov chain is called \emph{irreducible} if it has only one communicating class.  
+Equivalently, the chain is irreducible if every pair of states $i, j \in \mathcal{S}$ communicates, i.e., $i \leftrightarrow j$ for all $i, j \in \mathcal{S}$.  
+In other words, starting from any state, it is possible (with positive probability) to eventually reach any other state.
+\end{definition}
+
+Irreducibility is a fundamental property because many long-run behaviors (such as steady-state distributions) require the chain to be irreducible.
+
+So far, we have described properties of states and Markov chains in terms of accessibility.  
+We now turn to properties that depend on how often a state is visited.  
+
+For a state $i \in \mathcal{S}$, define its \emph{return probability}
+\[
+f_i \;\coloneqq\; \PP\left( X_n = i \;\text{for some } n \geq 1 \mid X_0 = i \right).
+\]
+That is, $f_i$ is the probability that the chain, starting from $i$, will eventually return to $i$ at some future time.  
+We can classify states based on their return probability as follows.
+
+
+\begin{definition}[Recurrent / Transient States]
+Consider a state $i \in \mathcal{S}$ with return probability $f_i$.
+\begin{itemize}
+    \item State $i$ is called \emph{recurrent} if $f_i = 1$, meaning the chain will return to $i$ with probability one.
+    \item State $i$ is called \emph{transient} if $f_i < 1$, meaning there is a positive probability that the chain never returns to $i$ once it leaves.
+\end{itemize}
+\end{definition}
+
+\subsection*{Characterization of Recurrent States}
+
+For a state $i$, recall that the return probability is defined as
+\[
+f_i := \PP\!\left(X_n = i \;\text{for some } n = 1, 2, \ldots \mid X_0 = i\right).
+\]
+
+\medskip
+
+To further understand recurrence and transience, let us introduce the random variable
+\[
+N_i := \sum_{n=0}^\infty \mathbb{I}\{X_n = i\},
+\]
+which counts the total number of times that the chain visits state $i$.
+
+\begin{itemize}
+    \item If state $i$ is \emph{recurrent}, then
+    \[
+    N_i = \infty \quad \text{with probability 1}.
+    \]
+    That is, the chain returns to $i$ infinitely often.
+
+    \item If state $i$ is \emph{transient}, then
+    \[
+    N_i < \infty \quad \text{with probability 1}.
+    \]
+    That is, the chain visits $i$ only finitely many times almost surely.
+\end{itemize}
+
+\medskip
+
+\noindent\textbf{Interpretation.}  
+The classification into recurrent and transient states can therefore be restated in terms of the long-run behavior of $N_i$: a recurrent state is visited infinitely many times, whereas a transient state is visited only finitely many times. This perspective is especially useful when analyzing the limiting behavior and invariant distributions of Markov chains.
+
+
+
+\section*{Exercises}
+
+\begin{enumerate}
+\item 
+Three white and three black balls are distributed in two urns in such a way that each contains three balls.  
+We say that the system is in state $i$, $i = 0, 1, 2, 3$, if the first urn contains $i$ white balls.  
+At each step, we draw one ball from each urn and place the ball drawn from the first urn into the second,  
+and conversely with the ball from the second urn.  
+Let $X_n$ denote the state of the system after the $n$th step.  
+Explain why $\{X_n, n = 0, 1, 2, \ldots\}$ is a Markov chain and calculate its transition probability matrix.
+
+\item
+There are $k$ players, with player $i$ having value $v_i > 0$, $i = 1, \ldots, k$.  
+In every period, two of the players play a game, while the other $k - 2$ wait in an ordered line.  
+The loser of a game joins the end of the line, and the winner then plays a new game against the player who is first in line.  
+Whenever $i$ and $j$ play, $i$ wins with probability $\dfrac{v_i}{v_i + v_j}$.
+\begin{enumerate}[label=(\alph*)]
+\item Define a Markov chain that is useful in analyzing this model.
+\item How many states does the Markov chain have?
+\item Give the transition probabilities of the chain.
+\end{enumerate}
+
+\item
+A Markov chain $\{X_n, n \ge 0\}$ with states $0, 1, 2$, has the transition probability matrix
+\[
+P = 
+\begin{bmatrix}
+\frac{1}{2} & \frac{1}{3} & \frac{1}{6} \\
+0 & \frac{1}{3} & \frac{2}{3} \\
+\frac{1}{2} & 0 & \frac{1}{2}
+\end{bmatrix}.
+\]
+If $P(X_0 = 0) = P(X_0 = 1) = \frac{1}{4}$, find $E[X_3]$.
+
+\item
+Suppose that whether or not it rains today depends on previous weather conditions through the last two days.  
+Specifically, suppose that
+\begin{itemize}
+  \item if it has rained for the past two days, then it will rain tomorrow with probability $0.7$;
+  \item if it rained today but not yesterday, then it will rain tomorrow with probability $0.5$;
+  \item if it rained yesterday but not today, then it will rain tomorrow with probability $0.4$;
+  \item if it has not rained in the past two days, then it will rain tomorrow with probability $0.2$.
+\end{itemize}
+Suppose that it has rained neither yesterday nor the day before yesterday.  
+What is the probability that it will rain tomorrow?
+
+\item
+An urn initially contains 2 balls, one of which is red and the other blue.  
+At each stage a ball is randomly selected.  
+If the selected ball is red, then it is replaced with a red ball with probability $0.7$ or with a blue ball with probability $0.3$;  
+if the selected ball is blue, then it is equally likely to be replaced by either a red or blue ball.
+\begin{enumerate}[label=(\alph*)]
+\item Let $X_n$ equal $1$ if the $n$th ball selected is red, and let it equal $0$ otherwise.  
+Is $\{X_n, n \ge 1\}$ a Markov chain? If so, give its transition probability matrix.
+\item Let $Y_n$ denote the number of red balls in the urn immediately before the $n$th ball is selected.  
+Is $\{Y_n, n \ge 1\}$ a Markov chain? If so, give its transition probability matrix.
+\item Find the probability that the second ball selected is red.
+\item Find the probability that the fourth ball selected is red.
+\end{enumerate}
+
+\item
+In a sequence of independent flips of a coin that comes up heads with probability $0.6$,  
+what is the probability that there is a run of three consecutive heads within the first 10 flips?
+
+\item
+On any given day Gary is either cheerful (C), so-so (S), or glum (G).  
+If he is cheerful today, then he will be C, S, or G tomorrow with respective probabilities $0.5, 0.4, 0.1$.  
+If he is feeling so-so today, then he will be C, S, or G tomorrow with probabilities $0.3, 0.4, 0.3$.  
+If he is glum today, then he will be C, S, or G tomorrow with probabilities $0.2, 0.3, 0.5$.  
+
+Letting $X_n$ denote Gary’s mood on the $n$th day, then $\{X_n, n \ge 0\}$  
+is a three-state Markov chain (state $0 = C$, state $1 = S$, state $2 = G$)  
+with transition probability matrix
+\[
+P = 
+\begin{bmatrix}
+0.5 & 0.4 & 0.1 \\
+0.3 & 0.4 & 0.3 \\
+0.2 & 0.3 & 0.5
+\end{bmatrix}.
+\]
+
+If Gary is currently cheerful, what is the probability that he is not in a glum mood  
+on any of the following three days?
+
+\item
+Let $\{X_n, n \ge 0\}$ be a Markov chain with states $0, 1, 2, 3$ and transition probabilities $P_{i,j}$, $i,j = 0,1,2,3$.  
+Let $N$ denote the number of transitions, starting in state $0$, until the pattern $1, 2, 1, 2$ appears. That is,
+\[
+N = \min\{n \ge 4 : X_{n-3} = 1,\, X_{n-2} = 2,\, X_{n-1} = 1,\, X_n = 2\}.
+\]
+Suppose we are interested in evaluating $P(N \le k)$ for some specified value $k$.  
+To do so, we define a new Markov chain $\{Y_n, n \ge 0\}$ that tracks the progress toward the pattern.  
+The $Y_n$ are defined as follows:
+\begin{itemize}
+\item If the pattern has appeared by the $n$th transition—that is, if $X_0, \ldots, X_n$ includes $1,2,1,2$—then $Y_n = 4$.
+\item If the pattern has not yet appeared by the $n$th transition:
+  \[
+  \begin{aligned}
+  Y_n &= 1 && \text{if } X_n = 1 \text{ and } (X_{n-2}, X_{n-1}) \ne (1,2), \\
+  Y_n &= 2 && \text{if } X_{n-1} = 1, X_n = 2, \\
+  Y_n &= 3 && \text{if } X_{n-2} = 1, X_{n-1} = 2, X_n = 1, \\
+  Y_n &= 5 && \text{if } X_n = 2, X_{n-1} \ne 1, \\
+  Y_n &= 6 && \text{if } X_n = 0, \\
+  Y_n &= 7 && \text{if } X_n = 3.
+  \end{aligned}
+  \]
+\end{itemize}
+Thus, for $i = 1, 2, 3, 4$, $Y_n = i$ signifies that we are $i$ steps into the pattern  
+(or, in the case $i=4$, that the pattern has appeared).  
+$Y_n = 5$ (or $6$ or $7$) if there is no current progress with regard to the pattern  
+and the current state is $2$ (or $0$ or $3$).  
+
+Give the transition probabilities of the $Y_n$ Markov chain  
+in terms of the transition probabilities $P_{i,j}$ of the $X_n$ chain.
+\end{enumerate}
+
 
 \end{document}
